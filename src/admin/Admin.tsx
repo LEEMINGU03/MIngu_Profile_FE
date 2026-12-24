@@ -6,6 +6,7 @@ import { Body } from '../desktop/apps/Study'
 import { About } from '../desktop/apps/About'
 import { Intro, Pocket } from '../desktop/apps/Explorer'
 import { admin, statusOf, useAdmin, type Entry, type ListKey, type ProfileDoc, type Status } from './adminStore'
+import { LogoutButton } from './Login'
 
 const STATUS: Record<Status, string> = { live: '게시됨', changed: '수정됨', draft: '임시저장' }
 const MENU = [['notes', '공부 기록'], ['projects', '프로젝트'], ['profile', '프로필'], ['guestbook', '방명록']] as const
@@ -34,6 +35,7 @@ export function Admin() {
           {MENU.map(([k, label]) => <a key={k} href={'#/' + k} aria-current={cur === k ? 'page' : undefined}>{label}{k !== 'profile' && <small>{k === 'guestbook' ? guest.length : s[k].length}</small>}</a>)}
         </nav>
         <a className="ad-site" href="./" target="_blank" rel="noreferrer">공개 화면 열기 ↗</a>
+        <LogoutButton />
       </aside>
       <div className="ad-page">
         <p className="ad-notice">{cur === 'guestbook'
