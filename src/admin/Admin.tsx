@@ -6,7 +6,8 @@ import { Body } from '../desktop/apps/Study'
 import { About } from '../desktop/apps/About'
 import { Intro, Pocket } from '../desktop/apps/Explorer'
 import { admin, statusOf, useAdmin, type Entry, type ProfileDoc, type Status } from './adminStore'
-import { errorText, loadProjects, projectStore, useProjects, type Save } from './projectStore'
+import { errorText, type Save } from './entryStore'
+import { projectStore, useProjects } from './projectStore'
 import { useSession } from './session'
 import { LogoutButton } from './Login'
 
@@ -27,7 +28,7 @@ export function Admin() {
   const { items: projects, loadError, saves } = useProjects()
   const { status } = useSession()
   // also after logging in again: send what could not be saved while the session was gone
-  useEffect(() => { if (status === 'in') projectStore.saveAll().then(loadProjects) }, [status])
+  useEffect(() => { if (status === 'in') projectStore.saveAll().then(projectStore.load) }, [status])
   const guest = useSyncExternalStore(guestbook.subscribe, guestbook.get).notes
   const [page = '', id] = useRoute()
   const cur = MENU.some(m => m[0] === page) ? page : 'notes'
@@ -54,7 +55,7 @@ export function Admin() {
         {note ? <NoteEditor key={id} e={note} cats={[...new Set(s.notes.map(n => n.draft.category || '').filter(Boolean))]} />
           : project ? <ProjectEditor key={id} e={project} save={saves[id]} />
           : cur === 'projects' && !projects ? <main><header className="ad-head"><h1>프로젝트</h1></header>
-            {loadError ? <p className="ad-empty ad-none" role="alert">프로젝트를 불러오지 못했어요. {loadError} <button className="ad-btn" onClick={loadProjects}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
+            {loadError ? <p className="ad-empty ad-none" role="alert">프로젝트를 불러오지 못했어요. {loadError} <button className="ad-btn" onClick={projectStore.load}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
           : cur === 'profile' ? <ProfileEditor e={s.profile} projects={(projects || []).flatMap(x => x.live || [])} />
           : cur === 'guestbook' ? <Guests />
           : <List key={cur} k={cur as 'notes' | 'projects'} />}
@@ -91,7 +92,7 @@ function List({ k }: { k: 'notes' | 'projects' }) {
   }
   const move = async (i: number, d: number) => {
     setError('')
-    try { await projectStore.move(i, d) } catch { setError('순서를 바꾸지 못해서 목록을 다시 불러왔어요.'); loadProjects() }
+    try { await projectStore.move(i, d) } catch { setError('순서를 바꾸지 못해서 목록을 다시 불러왔어요.'); projectStore.load() }
   }
   return (
     <main>
