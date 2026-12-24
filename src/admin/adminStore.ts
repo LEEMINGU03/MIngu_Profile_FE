@@ -1,17 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { createStore } from '../lib/store'
-import { profile, activities, certs, skills, notes, projects, aboutText, type Note, type Project } from '../content/profile'
+import { profile, activities, certs, skills, notes, aboutText, type Note } from '../content/profile'
 
-// Admin data. SAMPLE: everything is kept in this browser only (localStorage), so the public site does not change.
-// With a backend: replace load() and persist() with API calls (and put a login in front of this page).
+// Notes and profile. SAMPLE: kept in this browser only (localStorage), so the public site does not change.
+// Projects are already on the server: see projectStore.ts.
 export type ProfileDoc = {
   profile: typeof profile
   text: string // the right side of About Me, see `aboutText`
 }
 // draft: what is being edited · live: what was last published (null = never published)
 export type Entry<T> = { draft: T; live: T | null }
-type State = { notes: Entry<Note>[]; projects: Entry<Project>[]; profile: Entry<ProfileDoc>; saveFailed: boolean }
-export type ListKey = 'notes' | 'projects'
+type State = { notes: Entry<Note>[]; profile: Entry<ProfileDoc>; saveFailed: boolean }
 export type Status = 'live' | 'changed' | 'draft'
 
 export const statusOf = (e: Entry<unknown>): Status =>
@@ -32,7 +31,7 @@ function load(): State {
       return { ...s, profile: { draft: upgrade(s.profile.draft), live: s.profile.live && upgrade(s.profile.live) }, saveFailed: false }
     }
   } catch { /* unreadable: start from the site's content */ }
-  return { notes: notes.map(published), projects: projects.map(published), profile: published({ profile, text: aboutText({ school: profile.school, certs, skills, activities }) }), saveFailed: false }
+  return { notes: notes.map(published), profile: published({ profile, text: aboutText({ school: profile.school, certs, skills, activities }) }), saveFailed: false }
 }
 
 const store = createStore<State>(load())
@@ -45,16 +44,9 @@ function persist(patch: Partial<State>) {
   store.set({ ...patch, saveFailed })
 }
 
-type Item = Note | Project
-const listOf = (k: ListKey) => store.get()[k] as Entry<Item>[]
-const setList = (k: ListKey, l: Entry<Item>[]) => persist({ [k]: l } as Partial<State>)
-
 export const admin = {
-  add(k: ListKey, item: Item) { setList(k, [{ draft: item, live: null }, ...listOf(k)]) },
-  update(k: ListKey, id: string, f: (e: Entry<Item>) => Entry<Item>) { setList(k, listOf(k).map(e => e.draft.id === id ? f(e) : e)) },
-  remove(k: ListKey, id: string) { setList(k, listOf(k).filter(e => e.draft.id !== id)) },
-  move(k: ListKey, i: number, d: number) {
-    const l = [...listOf(k)]; [l[i], l[i + d]] = [l[i + d], l[i]]; setList(k, l)
-  },
+  add(note: Note) { persist({ notes: [{ draft: note, live: null }, ...store.get().notes] }) },
+  update(id: string, e: Entry<Note>) { persist({ notes: store.get().notes.map(n => n.draft.id === id ? e : n) }) },
+  remove(id: string) { persist({ notes: store.get().notes.filter(e => e.draft.id !== id) }) },
   setProfile(e: Entry<ProfileDoc>) { persist({ profile: e }) },
 }
