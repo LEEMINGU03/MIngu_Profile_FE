@@ -1,0 +1,118 @@
+/* admin: plain light workspace. The green is the study blog's accent. */
+:root{color-scheme:light;--ink:#1f2623;--dim:#626c67;--line:#dce1de;--bg:#f5f7f6;--acc:#1b7468;--bad:#b3362c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ad{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.ad h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ad small{font-size:12.5px;color:var(--dim)}
+.ad-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 14px;background:#fff;border-right:1px solid var(--line)}
+.ad-side a{color:inherit;text-decoration:none}
+.ad-logo{word-break:keep-all;display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:700}
+.ad-logo img{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);object-fit:cover}
+.ad-side nav{display:grid;gap:2px}
+.ad-side nav a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:7px}
+.ad-side nav a:hover{background:var(--bg)}
+.ad-side nav a[aria-current]{background:#e4f1ee;color:#115247;font-weight:700}
+.ad-side .ad-site{margin-top:auto;padding:8px 12px;font-size:13.5px;color:var(--dim)}.ad-site:hover{text-decoration:underline}
+.ad-page{padding:20px 32px 60px}
+.ad-notice{margin:0 0 22px;padding:9px 14px;border-radius:7px;background:#fdf3dc;color:#6b4a05;font-size:13.5px}
+.ad-notice.err{background:#fbe6e3;color:#8c241b}
+.ad-btn{min-height:36px;padding:6px 14px;border:1px solid #c4ccc8;border-radius:7px;background:#fff;font-size:14px;white-space:nowrap}
+.ad-btn:hover{border-color:#8d9893}
+.ad-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.ad-btn.pri:hover:enabled{background:#145b51}
+.ad-btn.pri:disabled{background:#e6eae8;border-color:#e6eae8;color:#68726d}
+.ad-btn.txt{border-color:transparent;background:none}.ad-btn.txt:hover{background:#e8ecea}
+.ad-btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.ad-badge{flex:none;justify-self:end;padding:2px 9px;border-radius:5px;font-size:12.5px;white-space:nowrap}
+.ad-badge.live{background:#dff1e6;color:#17603a}.ad-badge.changed{background:#fdeccb;color:#754d00}.ad-badge.draft{background:#e7eaec;color:#4b555c}
+/* list */
+.ad-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.ad-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ad-tabs{display:flex;gap:2px}
+.ad-tabs button{min-height:36px;padding:5px 12px;border:0;border-radius:7px;background:none;font-size:14px;color:var(--dim);white-space:nowrap}
+.ad-tabs button:hover{background:#e8ecea}.ad-tabs button[aria-pressed=true]{background:#e2e8e5;color:var(--ink);font-weight:700}
+.ad input:not([type=color],[type=checkbox]),.ad textarea{width:100%;border:1px solid #c4ccc8;border-radius:7px;background:#fff;padding:7px 11px}
+.ad ::placeholder{color:#78827d;opacity:1}
+.ad .ad-tools input{width:250px}
+.ad-list{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ad-list li{display:flex;align-items:center}.ad-list li+li{border-top:1px solid var(--line)}
+.ad-list a{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 140px 96px 76px;gap:16px;align-items:center;padding:13px 18px;color:inherit;text-decoration:none}
+.ad-list a:hover{background:#f3f8f6}.ad-list a:focus-visible{outline-offset:-2px}
+.ad-list b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-list a span:not(.ad-badge),.ad-list time{font-size:13.5px;color:var(--dim)}.ad-list time{font-variant-numeric:tabular-nums}
+.ad-empty{justify-content:center;padding:44px 16px;color:var(--dim)}
+.ad-move{flex:none;display:flex;padding-right:8px}
+.ad-move button,.ad-x{width:30px;height:34px;border:0;border-radius:6px;background:none;color:var(--dim)}
+.ad-move button:hover:enabled,.ad-x:hover{background:#e8ecea;color:var(--ink)}.ad-move button:disabled{opacity:.3}
+/* guestbook: the same paper notes as on the desk */
+.ad-tools>small{align-self:center}
+.ad-notes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px}
+.ad-paper{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:170px;padding:20px 18px 12px;color:#2b2a33;font:25px/1.15 "Nanum Pen Script","Noto Sans KR",cursive;box-shadow:inset 0 14px 0 #0000000d,0 2px 5px #0000001f}
+.ad-paper span{margin:6px 26px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.ad-paper b{align-self:flex-end;font-weight:400;font-size:21px}
+.off .ad-paper{opacity:.5}
+.ad input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--acc);cursor:pointer}
+.ad-paper{position:relative;cursor:pointer}.ad-paper input{position:absolute;right:12px;top:24px}
+.sel .ad-paper{outline:3px solid var(--acc);outline-offset:2px}
+.ad-bulk{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:54px;margin-bottom:16px;padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.ad-bulk label{display:flex;align-items:center;gap:8px;cursor:pointer}.ad-bulk>span{font-size:13.5px;color:var(--dim)}
+.ad-bulk>div{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.ad-meta{display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px}
+.ad-do{display:flex;flex-wrap:wrap;gap:6px}
+.ad-none{margin:0;text-align:center}
+/* editor */
+.ad-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 -32px 18px;padding:12px 32px;background:var(--bg);border-bottom:1px solid var(--line)}
+.ad-bar h1{font-size:18px;max-width:36ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-back{color:var(--dim);font-size:14px;text-decoration:none;white-space:nowrap}.ad-back:hover{text-decoration:underline}
+.ad-acts{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.ad-ask{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.ad-hint{flex-basis:100%;margin:0;font-size:13px;color:var(--dim)}
+.ad-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.ad-sub{margin:10px 0 -6px;font-size:16px;font-weight:700}.ad-sub:first-child{margin-top:0}
+.ad-view{display:none}
+.ad-form{display:grid;gap:18px}
+.ad-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ad-field{display:grid;gap:5px;align-content:start}
+.ad-field>span,.ad-body>label,.ad-rows legend{font-size:13.5px;font-weight:500}
+.ad .ad-field.big input{font-size:19px;font-weight:700;padding:10px 12px}
+.ad-rows{display:grid;gap:8px;margin:0;padding:0;border:0}.ad-rows legend{padding:0;margin-bottom:5px}
+.ad-rows>.ad-btn{justify-self:start}
+.ad-row{display:flex;align-items:center;gap:6px}.ad-row input{flex:1}
+.ad-row input:nth-of-type(2):not(:last-of-type){flex:1.6}
+.ad-row .ad-move{padding:0}
+.ad-row input.color{flex:0 0 40px;height:36px;padding:3px;border:1px solid #c4ccc8;border-radius:7px;background:#fff}
+.ad-body{display:grid}
+.ad-body>label{margin-bottom:5px}.ad-body>small{margin-top:6px}
+.ad-marks{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border:1px solid #c4ccc8;border-bottom:0;border-radius:7px 7px 0 0;background:#fff}
+.ad-marks button{min-height:32px;padding:3px 9px;border:0;border-radius:5px;background:none;font-size:13.5px}.ad-marks button:hover{background:#e8ecea}
+.ad .ad-body textarea{min-height:440px;resize:vertical;border-radius:0 0 7px 7px;font-size:14.5px;line-height:1.75}
+.ad-prev{position:sticky;top:96px;max-height:calc(100vh - 116px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;font:14px/1.5 "Nanum Gothic","Noto Sans KR",sans-serif;color:#1b1b1b}
+.ad-prev>h2{margin:0;padding:9px 16px;border-bottom:1px solid var(--line);font:500 13px "Noto Sans KR",sans-serif;color:var(--dim)}
+.ad-prev small.bl-pcat{font-size:12px;color:#888}
+/* About Me in the preview pane: same sheet, tighter margins; one column when there is no room for two */
+.ad-about{container-type:inline-size;word-break:keep-all;overflow-wrap:anywhere}
+.ad-about .ab{grid-template-columns:150px minmax(0,1fr)}
+.ad-about .ab-side{padding:22px 14px}.ad-about .ab-main{padding:22px 18px;gap:0 20px}
+@container (max-width:540px){.ad-about .ab-main{grid-template-columns:minmax(0,1fr)}}
+.ad-pocket{display:grid;justify-items:center;padding:20px 0 10px;background:#f6f9fd}
+@media (max-width:1080px){
+ .ad-view{display:flex;margin-bottom:14px}
+ .ad-split{grid-template-columns:minmax(0,1fr)}
+ .ad-split.edit .ad-prev,.ad-split.preview .ad-form{display:none}
+ .ad-prev{position:static;max-height:none}
+}
+@media (max-width:720px){
+ .ad{grid-template-columns:minmax(0,1fr);align-content:start}
+ .ad-side{position:static;height:auto;gap:10px;padding:12px 16px;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
+ .ad-side nav{order:3;flex-basis:100%;display:flex;overflow-x:auto}.ad-side nav a{gap:6px;padding:8px 10px;white-space:nowrap}
+ .ad-side .ad-site{margin:0 0 0 auto;padding:4px}
+ .ad-page{padding:14px 16px 48px}
+ .ad-bar{position:static;margin:0 -16px 16px;padding:10px 16px}
+ .ad .ad-tools input{width:100%;font-size:16px}
+ .ad-list a{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:12px 14px}
+ .ad-list b{grid-row:1}.ad-list .ad-badge{grid-column:2;grid-row:1}.ad-list time{justify-self:end}
+ .ad-cols{grid-template-columns:minmax(0,1fr)}
+ .ad-row{flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}.ad .ad-row input:not(.color){flex:1 1 100%}
+}
