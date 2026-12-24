@@ -28,6 +28,12 @@ button{cursor:pointer}button:disabled{cursor:default}
 .ad-btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .ad-badge{flex:none;justify-self:end;padding:2px 9px;border-radius:5px;font-size:12.5px;white-space:nowrap}
 .ad-badge.live{background:#dff1e6;color:#17603a}.ad-badge.changed{background:#fdeccb;color:#754d00}.ad-badge.draft{background:#e7eaec;color:#4b555c}
+/* login */
+.ad-down{display:grid;place-content:center;justify-items:center;gap:12px;min-height:100vh}.ad-down p{margin:0}
+.ad-login{display:block;width:min(360px,calc(100vw - 32px));min-height:0;padding:28px;border:1px solid var(--line);border-radius:10px;color:inherit;background:#fff}
+.ad-login::backdrop{background:#1f262366}
+.ad-login form{display:grid;gap:16px}.ad-login p{margin:0;font-size:13.5px;color:var(--dim)}
+.ad-login .ad-err{color:var(--bad)}
 /* list */
 .ad-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .ad-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:12px}
