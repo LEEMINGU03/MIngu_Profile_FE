@@ -32,21 +32,34 @@ a { color: var(--acc) }
 .tip.on { opacity: 1 } .tip b { color: var(--acc); font-weight: 400 }
 @media (max-width: 640px) { .hud { padding: 16px } .hint { bottom: 30px; width: max-content; max-width: calc(100% - 32px); white-space: normal; word-break: keep-all; text-align: center } }
 
-/* guestbook panel */
-.panel { position: fixed; z-index: 8; top: 96px; left: 26px; width: min(360px, calc(100% - 40px)); background: #0b0d0ecc; border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; transform: translateY(10px); opacity: 0; visibility: hidden; transition: .35s; backdrop-filter: blur(14px) }
+/* guestbook panel: a sheet of paper with handwriting */
+.panel { --pen: #5f4f3f; --soft: #7b6a58; --edge: #cdbda3; color-scheme: light; color: var(--pen); position: fixed; z-index: 8; top: 96px; left: 26px; width: min(380px, calc(100% - 40px)); background: #f6eee1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .25 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); border: 1px solid #e3d6c0; border-radius: 12px; padding: 20px 22px 14px; box-shadow: 0 14px 40px #0008; transform: translateY(10px); opacity: 0; visibility: hidden; transition: .35s }
 .panel.on { transform: none; opacity: 1; visibility: visible }
-.panel h2 { font-size: 24px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -.01em }
-.panel p { margin: 12px 0 0 }
-.pclose { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: var(--dim) }
-.gform { display: grid; gap: 10px }
-.gform input, .gform textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px }
-.gform input { background: #ffffff0d; color: var(--ink) }
-.gform textarea { color: #2b2a33; resize: none } .gform textarea::placeholder { color: #2b2a3399 }
-.grow { display: flex; align-items: center; gap: 8px }
-.gcol { width: 30px; height: 30px; border-radius: 6px; border: 2px solid transparent; padding: 0 } .gcol.sel { border-color: #fff }
-.gsend { margin-left: auto; border: 0; border-radius: 999px; background: var(--acc); color: #06251a; font-weight: 700; font-size: 14px; padding: 9px 18px } .gsend:disabled { opacity: .35; cursor: default }
-@media (max-width: 640px) { .panel { top: auto; bottom: 0; left: 0; width: 100%; border-radius: 16px 16px 0 0; padding-bottom: 28px } }
-@media (min-width: 641px) and (max-height: 500px) { .panel { top: 12px; left: 12px; width: min(360px, calc(50% - 20px)); padding: 18px; max-height: calc(100% - 24px); overflow: auto } }
+.panel svg { flex: none; width: 24px; height: 24px }
+.panel :focus-visible { outline-color: var(--soft) }
+.panel h2 { display: flex; align-items: center; gap: 12px; font: 400 36px/1 "Nanum Pen Script", "Noto Sans KR", cursive; color: #3b3129; -webkit-text-stroke: .6px; margin: 0 0 14px }
+.panel h2 svg { width: 28px; height: 28px; color: var(--soft) }
+.panel h2 span { padding: 0 8px 8px 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.500C20 2 38 4.200 56 2.800S88 2.200 99 3M4 4.800c25-1 52 0 88-1' fill='none' stroke='%237b6a58' stroke-width='1.200' stroke-linecap='round'/%3E%3C/svg%3E") bottom / 100% 6px no-repeat }
+.pclose { position: absolute; top: 14px; right: 12px; width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--soft) }
+.gform { display: grid; gap: 12px }
+.gform input, .gform textarea { display: block; width: 100%; border: 1px solid var(--edge); border-radius: 9px; color: #3b3129 }
+.gform input { font: inherit; background: #fdfaf3b3; padding: 10px 14px; box-shadow: 0 1px 3px #7b6a5826 }
+.gform textarea { font: 25px/1.2 "Nanum Pen Script", "Noto Sans KR", cursive; padding: 12px 16px; resize: none }
+.gform ::placeholder { color: var(--soft); opacity: 1 }
+.gform input:focus-visible, .gform textarea:focus-visible { outline: 0; border-color: var(--soft) }
+/* the note's lower right corner is folded over */
+.gnote { position: relative; filter: drop-shadow(0 2px 2px #7b6a5840) }
+.gnote textarea { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%) }
+.gnote::after { content: ""; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; background: linear-gradient(135deg, #7b5a2838 48%, #7b5a2870 50%, transparent 51%); border-top-left-radius: 5px; pointer-events: none }
+.grow { display: flex; align-items: center; gap: 9px }
+.gcol { width: 32px; height: 32px; border-radius: 7px; border: 1px solid #7b6a5833; padding: 0; box-shadow: 0 1px 3px #7b6a5840 } .gcol.sel { box-shadow: 0 0 0 2px #f6eee1, 0 0 0 3.500px var(--soft) }
+.gcount { font-size: 14px; color: var(--soft); margin-left: 4px }
+.gsend { position: relative; margin-left: auto; border: 0; border-radius: 999px; background: #5f7355; color: #fffdf6; font: 400 23px/1 "Nanum Pen Script", "Noto Sans KR", cursive; -webkit-text-stroke: .3px; padding: 9px 24px 10px; min-height: 42px; box-shadow: 0 2px 4px #3b312940 } .gsend:disabled { cursor: default; opacity: .8 } .gsend:not(:disabled):hover { background: #52664a }
+.gsend svg { position: absolute; top: -17px; right: -13px; width: 22px; height: 22px; color: var(--pen) }
+.panel .gfoot { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding-top: 10px; border-top: 1px solid #dccfb8; font: 19px/1.15 "Nanum Pen Script", "Noto Sans KR", cursive; color: var(--soft) }
+.gfoot span { flex: 1; word-break: keep-all; text-wrap: balance } .gfoot svg:first-child { width: 20px; height: 20px } .gfoot svg:last-child { width: 28px; height: 28px }
+@media (max-width: 640px) { .panel { top: auto; bottom: 0; left: 0; width: 100%; border-radius: 16px 16px 0 0; padding-bottom: 22px } }
+@media (min-width: 641px) and (max-height: 500px) { .panel { top: 12px; left: 12px; width: min(380px, calc(50% - 20px)); padding: 14px 18px; max-height: calc(100% - 24px); overflow: auto } }
 
 /* section content */
 .note { font-size: 13px !important; color: var(--dim) !important }

@@ -3,7 +3,7 @@ import { createStore } from '../lib/store'
 // Guestbook on the desk. SAMPLE: what a visitor writes is kept in this browser only (localStorage).
 // With a backend: load the list from GET /guestbook and send new notes with POST /guestbook here.
 export type GuestNote = { id: string; name: string; text: string; color: string; at?: number; hidden?: boolean } // at: when it was written · hidden: taken off the board by the admin
-export const NOTE_COLORS = ['#ffe27a', '#ffb3c7', '#a9dcff', '#bdf0b4']
+export const NOTE_COLORS = ['#f6e291', '#f3bcc4', '#bcd8f2', '#cde8a8']
 export const NAME_MAX = 10, TEXT_MAX = 50
 export const BOARD_SLOTS = 6 // notes that fit on the clipboard; the newest are shown
 
