@@ -6,13 +6,13 @@ import { projects, notes, noteCategories, type Project, type Note, type NoteCate
 //   GET /projects         → Project[]
 //   GET /notes            → Note[]
 //   GET /note-categories  → NoteCategory[]
-// If a request fails, the static data is used instead.
+// If a request fails or takes longer than 5 seconds, the static data is used instead.
 const API = import.meta.env.VITE_API_URL as string | undefined
 
 async function get<T>(path: string, fallback: T): Promise<T> {
   if (!API) return fallback
   try {
-    const res = await fetch(API + path)
+    const res = await fetch(API + path, { signal: AbortSignal.timeout(5000) })
     if (!res.ok) throw new Error(String(res.status))
     return await res.json() as T
   } catch {
