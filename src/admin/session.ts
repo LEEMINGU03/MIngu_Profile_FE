@@ -10,7 +10,7 @@ const store = createStore<State>({ status: 'checking' })
 export const useSession = () => useSyncExternalStore(store.subscribe, store.get)
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code?: string, readonly retryAfter = 0) { super(code || String(status)) }
+  constructor(readonly status: number, readonly code?: string, readonly retryAfter = 0, readonly errors: { field: string; message: string }[] = []) { super(code || String(status)) }
 }
 
 const send = (path: string, init?: RequestInit) => {
@@ -19,9 +19,9 @@ const send = (path: string, init?: RequestInit) => {
 }
 
 async function fail(res: Response): Promise<never> {
-  const code = await res.json().then(b => b.code as string, () => undefined)
+  const { code, errors } = await res.json().catch(() => ({}))
   if (code === 'UNAUTHORIZED') store.set({ status: ['in', 'expired'].includes(store.get().status) ? 'expired' : 'out' })
-  throw new ApiError(res.status, code, Number(res.headers.get('Retry-After')) || 0)
+  throw new ApiError(res.status, code, Number(res.headers.get('Retry-After')) || 0, errors)
 }
 
 let csrf: { headerName: string; token: string } | null = null

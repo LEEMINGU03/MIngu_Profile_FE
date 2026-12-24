@@ -5,7 +5,9 @@ import { guestbook, hideGuestNotes, removeGuestNotes, BOARD_SLOTS } from '../con
 import { Body } from '../desktop/apps/Study'
 import { About } from '../desktop/apps/About'
 import { Intro, Pocket } from '../desktop/apps/Explorer'
-import { admin, statusOf, useAdmin, type Entry, type ListKey, type ProfileDoc, type Status } from './adminStore'
+import { admin, statusOf, useAdmin, type Entry, type ProfileDoc, type Status } from './adminStore'
+import { errorText, loadProjects, projectStore, useProjects, type Save } from './projectStore'
+import { useSession } from './session'
 import { LogoutButton } from './Login'
 
 const STATUS: Record<Status, string> = { live: '게시됨', changed: '수정됨', draft: '임시저장' }
@@ -22,31 +24,40 @@ function useRoute() {
 
 export function Admin() {
   const s = useAdmin()
+  const { items: projects, loadError, saves } = useProjects()
+  const { status } = useSession()
+  // also after logging in again: send what could not be saved while the session was gone
+  useEffect(() => { if (status === 'in') projectStore.saveAll().then(loadProjects) }, [status])
   const guest = useSyncExternalStore(guestbook.subscribe, guestbook.get).notes
   const [page = '', id] = useRoute()
   const cur = MENU.some(m => m[0] === page) ? page : 'notes'
   const note = cur === 'notes' ? s.notes.find(e => e.draft.id === id) : undefined
-  const project = cur === 'projects' ? s.projects.find(e => e.draft.id === id) : undefined
+  const project = cur === 'projects' ? projects?.find(e => e.draft.id === id) : undefined
+  const counts = { notes: s.notes.length, projects: projects?.length, guestbook: guest.length }
+  const unsaved = (projects || []).filter(e => saves[e.draft.id]?.state === 'failed' && e !== project)
   return (
     <div className="ad">
       <aside className="ad-side">
         <a className="ad-logo" href="#/notes"><img src={cardSrc(site.blogImage)} alt="" />mingu.cloud 관리자</a>
         <nav aria-label="관리 메뉴">
-          {MENU.map(([k, label]) => <a key={k} href={'#/' + k} aria-current={cur === k ? 'page' : undefined}>{label}{k !== 'profile' && <small>{k === 'guestbook' ? guest.length : s[k].length}</small>}</a>)}
+          {MENU.map(([k, label]) => <a key={k} href={'#/' + k} aria-current={cur === k ? 'page' : undefined}>{label}{k !== 'profile' && <small>{counts[k]}</small>}</a>)}
         </nav>
         <a className="ad-site" href="./" target="_blank" rel="noreferrer">공개 화면 열기 ↗</a>
         <LogoutButton />
       </aside>
       <div className="ad-page">
-        <p className="ad-notice">{cur === 'guestbook'
+        {cur !== 'projects' && <p className="ad-notice">{cur === 'guestbook'
           ? '지금은 샘플과 이 브라우저에서 쓴 글만 보여요. 여기서 바꾸면 이 브라우저의 책상에만 반영되고, 다른 방문자에게는 그대로예요.'
-          : '지금은 화면만 있는 상태예요. 저장과 게시는 이 브라우저에만 남고, 공개 화면은 바뀌지 않아요.'}</p>
+          : '지금은 화면만 있는 상태예요. 저장과 게시는 이 브라우저에만 남고, 공개 화면은 바뀌지 않아요.'}</p>}
+        {unsaved.length > 0 && <p className="ad-notice err" role="alert">저장하지 못한 프로젝트가 있어요: {unsaved.map(e => <a key={e.draft.id} href={'#/projects/' + e.draft.id}>{e.draft.name || '제목 없음'}</a>)}</p>}
         {s.saveFailed && <p className="ad-notice err" role="alert">브라우저 저장 공간에 저장하지 못했어요. 새로고침하면 방금 고친 내용이 사라져요.</p>}
         {note ? <NoteEditor key={id} e={note} cats={[...new Set(s.notes.map(n => n.draft.category || '').filter(Boolean))]} />
-          : project ? <ProjectEditor key={id} e={project} />
-          : cur === 'profile' ? <ProfileEditor e={s.profile} projects={s.projects.flatMap(x => x.live || [])} />
+          : project ? <ProjectEditor key={id} e={project} save={saves[id]} />
+          : cur === 'projects' && !projects ? <main><header className="ad-head"><h1>프로젝트</h1></header>
+            {loadError ? <p className="ad-empty ad-none" role="alert">프로젝트를 불러오지 못했어요. {loadError} <button className="ad-btn" onClick={loadProjects}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
+          : cur === 'profile' ? <ProfileEditor e={s.profile} projects={(projects || []).flatMap(x => x.live || [])} />
           : cur === 'guestbook' ? <Guests />
-          : <List key={cur} k={cur as ListKey} />}
+          : <List key={cur} k={cur as 'notes' | 'projects'} />}
       </div>
     </div>
   )
@@ -55,26 +66,37 @@ export function Admin() {
 const Badge = ({ s }: { s: Status }) => <span className={'ad-badge ' + s}>{STATUS[s]}</span>
 
 /* ---------- list ---------- */
-function List({ k }: { k: ListKey }) {
+function List({ k }: { k: 'notes' | 'projects' }) {
   const s = useAdmin()
+  const projects = useProjects().items || []
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [q, setQ] = useState('')
   const [st, setSt] = useState<Status | 'all'>('all')
   const isNotes = k === 'notes'
   const all = isNotes
     ? [...s.notes].sort((a, b) => b.draft.date.localeCompare(a.draft.date)).map(e => ({ id: e.draft.id, name: e.draft.title, a: e.draft.category || '미분류', b: e.draft.date.replace(/-/g, '.'), s: statusOf(e) }))
-    : s.projects.map(e => ({ id: e.draft.id, name: e.draft.name, a: e.draft.status, b: '', s: statusOf(e) }))
+    : projects.map(e => ({ id: e.draft.id, name: e.draft.name, a: e.draft.status, b: '', s: statusOf(e) }))
   const word = q.trim().toLowerCase()
   const shown = all.filter(x => (st === 'all' || x.s === st) && (!word || (x.name + ' ' + x.a).toLowerCase().includes(word)))
-  const create = () => {
+  const createNote = () => {
     const id = Date.now().toString(36), d = new Date(), p = (n: number) => String(n).padStart(2, '0')
-    admin.add(k, isNotes
-      ? { id, title: '', date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, category: '', body: '' }
-      : { id, name: '', status: '', desc: '', rows: [], cards: [] })
-    go(`${k}/${id}`)
+    admin.add({ id, title: '', date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, category: '', body: '' })
+    go('notes/' + id)
+  }
+  const createProject = async () => {
+    setBusy(true); setError('')
+    try { go('projects/' + await projectStore.create()) } catch (e) { setError('새 프로젝트를 만들지 못했어요. ' + errorText(e)) }
+    setBusy(false)
+  }
+  const move = async (i: number, d: number) => {
+    setError('')
+    try { await projectStore.move(i, d) } catch { setError('순서를 바꾸지 못해서 목록을 다시 불러왔어요.'); loadProjects() }
   }
   return (
     <main>
-      <header className="ad-head"><h1>{isNotes ? '공부 기록' : '프로젝트'}</h1><button className="ad-btn pri" onClick={create}>{isNotes ? '새 글 쓰기' : '새 프로젝트'}</button></header>
+      <header className="ad-head"><h1>{isNotes ? '공부 기록' : '프로젝트'}</h1><button className="ad-btn pri" disabled={busy} onClick={isNotes ? createNote : createProject}>{isNotes ? '새 글 쓰기' : '새 프로젝트'}</button></header>
+      {error && <p className="ad-notice err" role="alert">{error}</p>}
       <div className="ad-tools">
         <div className="ad-tabs" role="group" aria-label="상태로 거르기">
           {(['all', 'live', 'changed', 'draft'] as const).map(x => (
@@ -86,7 +108,7 @@ function List({ k }: { k: ListKey }) {
         {shown.map(x => (
           <li key={x.id}>
             <a href={`#/${k}/${x.id}`}><b>{x.name || '제목 없음'}</b><span>{x.a}</span><time>{x.b}</time><Badge s={x.s} /></a>
-            {!isNotes && shown.length === all.length && <Mover i={all.indexOf(x)} n={all.length} move={d => admin.move(k, all.indexOf(x), d)} name={x.name} />}
+            {!isNotes && shown.length === all.length && <Mover i={all.indexOf(x)} n={all.length} move={d => move(all.indexOf(x), d)} name={x.name} />}
           </li>))}
         {!shown.length && <li className="ad-empty">{all.length ? '조건에 맞는 항목이 없어요.' : '아직 아무것도 없어요. 오른쪽 위 버튼으로 시작해 보세요.'}</li>}
       </ul>
@@ -158,10 +180,25 @@ function Confirm({ label, ask, onYes }: { label: string; ask: string; onYes: () 
   return <span className="ad-ask" role="alert">{ask}<button className="ad-btn" autoFocus onClick={() => setOn(false)}>취소</button><button className="ad-btn bad" onClick={() => { setOn(false); onYes() }}>{label}</button></span>
 }
 
-// Top bar + form + preview. Every change is saved as a draft right away; only 게시 updates `live`.
-function Shell<T>({ e, title, back, set, onDelete, missing, form, preview }: {
-  e: Entry<T>; title: string; back?: string; set: (e: Entry<T>) => void; onDelete?: () => void; missing?: string; form: ReactNode; preview: ReactNode
+// What the top bar's buttons do. Projects talk to the server, so these can take time and fail.
+type Act = () => void | Promise<void>
+type Acts = { publish: Act; revert: Act; unpublish?: Act; remove?: Act }
+const localActs = <T,>(e: Entry<T>, set: (e: Entry<T>) => void): Acts => ({
+  publish: () => set({ draft: e.draft, live: e.draft }), revert: () => set({ ...e, draft: e.live! }),
+})
+
+// Top bar + form + preview. Every change is saved as a draft; only 게시 updates `live`.
+// save: what is not on the server yet · onSave: only for data kept on the server
+function Shell<T>({ e, title, back, acts, save, onSave, missing, form, preview }: {
+  e: Entry<T>; title: string; back?: string; acts: Acts; save?: Save; onSave?: () => Promise<void>; missing?: string; form: ReactNode; preview: ReactNode
 }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const run = async (label: string, act: Act) => {
+    setBusy(true); setError('')
+    try { await act() } catch (x) { setError(`${label}하지 못했어요. ${errorText(x)}`) }
+    setBusy(false)
+  }
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const st = statusOf(e)
   return (
@@ -170,12 +207,14 @@ function Shell<T>({ e, title, back, set, onDelete, missing, form, preview }: {
         {back && <a className="ad-back" href={'#/' + back}>← 목록</a>}
         <h1>{title}</h1><Badge s={st} />
         <div className="ad-acts">
-          {st === 'changed' && <Confirm label="되돌리기" ask="게시된 내용으로 되돌릴까요?" onYes={() => set({ ...e, draft: e.live! })} />}
-          {onDelete && e.live && <button className="ad-btn txt" onClick={() => set({ ...e, live: null })}>게시 취소</button>}
-          {onDelete && <Confirm label="삭제" ask="삭제하면 되살릴 수 없어요." onYes={onDelete} />}
-          <button className="ad-btn pri" disabled={st === 'live' || !!missing} onClick={() => set({ draft: e.draft, live: e.draft })}>{st === 'changed' ? '수정 내용 게시' : st === 'live' ? '게시됨' : '게시'}</button>
+          {st === 'changed' && <Confirm label="되돌리기" ask="게시된 내용으로 되돌릴까요?" onYes={() => run('되돌리기를 ', acts.revert)} />}
+          {acts.unpublish && e.live && <button className="ad-btn txt" disabled={busy} onClick={() => run('게시를 취소', acts.unpublish!)}>게시 취소</button>}
+          {acts.remove && <Confirm label="삭제" ask="삭제하면 되살릴 수 없어요." onYes={() => run('삭제', acts.remove!)} />}
+          <button className="ad-btn pri" disabled={busy || st === 'live' || !!missing} onClick={() => run('게시', acts.publish)}>{st === 'changed' ? '수정 내용 게시' : st === 'live' ? '게시됨' : '게시'}</button>
         </div>
-        <p className="ad-hint">{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
+        {error && <p className="ad-hint err" role="alert">{error}</p>}
+        {save?.state === 'failed' && <p className="ad-hint err" role="alert">저장하지 못했어요. {save.message} 쓰던 내용은 이 화면에 남아 있어요. <button className="ad-btn" onClick={() => onSave!().catch(() => {})}>다시 저장</button></p>}
+        <p className="ad-hint">{onSave && save?.state !== 'failed' && <span role="status">{save ? '저장하는 중' : '저장됨'} · </span>}{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
       </header>
       <div className="ad-tabs ad-view" role="group" aria-label="보기">
         <button aria-pressed={view === 'edit'} onClick={() => setView('edit')}>편집</button><button aria-pressed={view === 'preview'} onClick={() => setView('preview')}>미리보기</button>
@@ -253,10 +292,10 @@ function BodyField({ value, onChange, label: title = '본문', marks = MARKS, hi
 /* ---------- editors ---------- */
 function NoteEditor({ e, cats }: { e: Entry<Note>; cats: string[] }) {
   const n = e.draft
-  const set = (x: Entry<Note>) => admin.update('notes', n.id, () => x)
+  const set = (x: Entry<Note>) => admin.update(n.id, x)
   const up = (p: Partial<Note>) => set({ ...e, draft: { ...n, ...p } })
-  return <Shell e={e} title={n.title || '새 글'} back="notes" set={set} missing={!n.title.trim() ? '제목을 적으면 게시할 수 있어요.' : !n.date ? '날짜를 적으면 게시할 수 있어요.' : undefined}
-    onDelete={() => { admin.remove('notes', n.id); go('notes') }}
+  return <Shell e={e} title={n.title || '새 글'} back="notes" missing={!n.title.trim() ? '제목을 적으면 게시할 수 있어요.' : !n.date ? '날짜를 적으면 게시할 수 있어요.' : undefined}
+    acts={{ ...localActs(e, set), unpublish: () => set({ ...e, live: null }), remove: () => { admin.remove(n.id); go('notes') } }}
     form={<>
       <Field big label="제목" value={n.title} onChange={title => up({ title })} placeholder="제목을 적어 주세요" />
       <div className="ad-cols">
@@ -279,13 +318,15 @@ function NoteEditor({ e, cats }: { e: Entry<Note>; cats: string[] }) {
     </article>} />
 }
 
-function ProjectEditor({ e }: { e: Entry<Project> }) {
+function ProjectEditor({ e, save }: { e: Entry<Project>; save?: Save }) {
   const p = e.draft
-  const set = (x: Entry<Project>) => admin.update('projects', p.id, () => x)
-  const up = (x: Partial<Project>) => set({ ...e, draft: { ...p, ...x } })
+  const up = (x: Partial<Project>) => projectStore.edit(p.id, { ...p, ...x })
   const toCard = ([imageUrl, label, color]: string[]): ProjectCard => imageUrl ? { imageUrl, ...(label && { label }) } : { label, color }
-  return <Shell e={e} title={p.name || '새 프로젝트'} back="projects" set={set} missing={p.name.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
-    onDelete={() => { admin.remove('projects', p.id); go('projects') }}
+  return <Shell e={e} title={p.name || '새 프로젝트'} back="projects" save={save} onSave={() => projectStore.save(p.id)} missing={p.name.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
+    acts={{
+      publish: () => projectStore.publish(p.id), revert: () => projectStore.revert(p.id), unpublish: () => projectStore.unpublish(p.id),
+      remove: async () => { await projectStore.remove(p.id); go('projects') },
+    }}
     form={<>
       <Field big label="이름" value={p.name} onChange={name => up({ name })} placeholder="프로젝트 이름" />
       <Field label="진행 상태" value={p.status} onChange={status => up({ status })} placeholder="기획 중, 운영 중" />
@@ -304,7 +345,7 @@ function ProfileEditor({ e, projects }: { e: Entry<ProfileDoc>; projects: Projec
   const up = (p: Partial<ProfileDoc>) => admin.setProfile({ ...e, draft: { ...d, ...p } })
   const f = (k: 'nameKo' | 'nameEn' | 'role' | 'school' | 'interest' | 'github' | 'email' | 'blogImage', label: string, placeholder?: string) =>
     <Field label={label} value={me[k]} placeholder={placeholder} onChange={v => up({ profile: { ...me, [k]: v } })} />
-  return <Shell e={e} title="프로필" set={admin.setProfile} missing={me.nameKo.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
+  return <Shell e={e} title="프로필" acts={localActs(e, admin.setProfile)} missing={me.nameKo.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
     form={<>
       <h2 className="ad-sub">왼쪽 프로필</h2>
       <div className="ad-cols">{f('nameKo', '이름')}{f('nameEn', '영문 이름')}{f('github', 'GitHub 아이디')}{f('email', '이메일', '아직 없어요')}</div>
