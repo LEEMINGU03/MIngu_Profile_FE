@@ -3,5 +3,3 @@ dist
 .env
 .env.local
 .vercel
-# 라이선스를 확인하기 전까지 공개 저장소에 올리지 않는다
-public/models/desk.glb

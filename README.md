@@ -29,7 +29,7 @@ npm run preview    # 빌드 결과 확인
 - `skills`: 기술 이름과 로고. 로고 파일은 `public/skills/` (Devicon, MIT)
 - `notes`(공부 기록): 지금은 **샘플**이에요. 실제 내용으로 바꿔 주세요.
 - 아바타: `public/avatar.png`
-- 3D 모델: `public/models/desk.glb` (원본에서 `tools/build_desk.mjs`로 의자·전선·노트북·PC·휴대폰을 빼고 압축한 버전)
+- 3D 모델: `public/models/desk.glb` (CC0 책상·모니터·키보드·마우스를 `tools/build_desk.mjs`로 합치고 압축한 버전. 출처는 아래 크레딧)
 - 방명록: 지금은 **샘플**이라 글이 방문자 본인 브라우저에만 저장돼요 (`src/content/guestbook.ts`). 모델은 `public/models/guestbook.glb` (Poly Haven CC0, `tools/build_guestbook.mjs`)
 - 책상 오른쪽 장식: `public/models/figures.glb` (우주인: Sketchfab CC0, 야구공·배트: Poly Haven CC0, `tools/build_figures.mjs`)
 
@@ -69,5 +69,8 @@ src/
 
 ## 크레딧
 
-- 3D 모델 "Computer Workspace Pack"은 Sketchfab Free Standard 라이선스예요(배포 전 https://sketchfab.com/licenses 에서 조건 확인). 원본 파일은 공개 저장소에 올리지 마세요.
+- 책상 모델은 모두 CC0예요(출처 표기 의무 없음).
+  - 책상: [Office desk industrial design](https://www.blenderkit.com/asset-gallery-detail/047f8f98-e6f8-42d4-a4f1-dd598af9c390/) (Flareworks Studio)
+  - 키보드: [PC keyboard optimized](https://www.blenderkit.com/asset-gallery-detail/45b0df3e-764e-49e2-815d-1b20c414ae5b/) (Jan Holinka)
+  - 모니터: [Monitor](https://poly.pizza/m/PvSjEbz11k), 마우스: [Mouse](https://poly.pizza/m/V2Ebx3pvo4) (CreativeTrio)
 - 컨셉은 Henry Heffernan의 포트폴리오에서 영감을 받았어요.
