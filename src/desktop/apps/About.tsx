@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from 'react'
-import { profile as siteProfile, activities, certs, skills, projects as siteProjects, aboutText } from '../../content/profile'
-import { cardSrc } from '../../content/api'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { projects as staticProjects } from '../../content/profile'
+import { cardSrc, loadProjects, useProfile, type ProfileDoc } from '../../content/api'
 import { inline } from './Study'
 
 type Row = [string, string]
@@ -29,19 +29,24 @@ function Column({ text, projects }: { text: string; projects: Row[] }) {
   return <div className="ab-col">{secs.map((s, n) => <section key={n}>{s.t && <h3>{s.t}</h3>}{s.body}</section>)}</div>
 }
 
-const siteText = aboutText({ school: siteProfile.school, certs, skills, activities })
+export function About() {
+  const doc = useProfile()
+  const [projects, setProjects] = useState(staticProjects)
+  useEffect(() => { let alive = true; loadProjects().then(l => { if (alive) setProjects(l) }); return () => { alive = false } }, [])
+  return <AboutSheet {...doc} projects={projects} />
+}
 
-// The admin preview passes its own drafts; the site uses content/profile.ts.
-export function About({ profile = siteProfile, text = siteText, projects = siteProjects }: { profile?: typeof siteProfile; text?: string; projects?: { status: string; name: string }[] }) {
+// Also the admin preview, which passes its own drafts.
+export function AboutSheet({ profile, text, projects }: ProfileDoc & { projects: { status: string; name: string }[] }) {
   return (
     <div className="ab">
       <aside className="ab-side">
         <h3>PROFILE</h3>
-        <img src={import.meta.env.BASE_URL + 'avatar.png'} alt="이민구 픽셀 아바타" />
-        <h2>{profile.nameKo} / {profile.nameEn}</h2>
+        <img src={import.meta.env.BASE_URL + 'avatar.png'} alt={`${profile.nameKo} 픽셀 아바타`} />
+        <h2>{profile.nameKo}{profile.nameEn && ` / ${profile.nameEn}`}</h2>
         <p className="sub">{profile.role}</p>
         <p>{profile.intro.join(' ')}</p>
-        <p>GitHub. <a href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">{profile.github}</a></p>
+        {profile.github && <p>GitHub. <a href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">{profile.github}</a></p>}
         <p>Email. {profile.email || <span className="muted">이메일 주소를 넣어 주세요</span>}</p>
       </aside>
       <div className="ab-main">

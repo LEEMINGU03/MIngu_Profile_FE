@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { profile, projects as staticProjects, type Project } from '../../content/profile'
-import { loadProjects, cardSrc } from '../../content/api'
+import { projects as staticProjects, type Project } from '../../content/profile'
+import { loadProjects, cardSrc, useProfile } from '../../content/api'
 import { Icon, Line } from '../icons'
 import { desktopApi, coarse } from '../desktopApi'
 import { Body } from './Study'
@@ -21,6 +21,7 @@ export function Pocket({ p }: { p: Project }) {
 
 // Project intro, laid out like a Study Notes post. A GitHub link in `rows` becomes the button instead of a table row.
 export function Intro({ p }: { p: Project }) {
+  const { profile } = useProfile()
   const repo = p.rows.find(r => r[2]?.startsWith('https://github.com/'))
   const cover = p.cards?.find(c => c.imageUrl)?.imageUrl
   return (

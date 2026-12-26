@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { profile, notes as staticNotes, noteCategories as staticCats, type Note, type NoteCategory } from '../../content/profile'
-import { loadNotes, loadNoteCategories, cardSrc } from '../../content/api'
+import { notes as staticNotes, noteCategories as staticCats, type Note, type NoteCategory } from '../../content/profile'
+import { loadNotes, loadNoteCategories, cardSrc, useProfile } from '../../content/api'
 import { Line } from '../icons'
 
 type Filter = { k: 'all' } | { k: 'cat'; v: string } | { k: 'day'; v: string }
@@ -95,6 +95,7 @@ function Calendar({ month, setMonth, days, sel, pick }: { month: string; setMont
 }
 
 export function Study() {
+  const { profile } = useProfile()
   const [list, setList] = useState(staticNotes)
   const [cats, setCats] = useState(staticCats)
   const [filter, setFilter] = useState<Filter>({ k: 'all' })
@@ -153,7 +154,7 @@ export function Study() {
                 <div className="bl-by">
                   <img src={cardSrc(profile.blogImage)} alt="" />
                   <b>{profile.nameKo}</b><span>{when(open)}{open.status ? ` · ${open.status}` : ''}</span>
-                  <a href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">GitHub</a>
+                  {profile.github && <a href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">GitHub</a>}
                 </div>
               </header>
               <div className="bl-body">

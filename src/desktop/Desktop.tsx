@@ -8,6 +8,7 @@ import { Explorer } from './apps/Explorer'
 import { Study } from './apps/Study'
 import { Terminal } from './apps/Terminal'
 import { credits } from '../content/profile'
+import { useProfile } from '../content/api'
 import { mark } from '../lib/progress'
 
 type Win = { k: AppKey; x: number; y: number; w: number; h: number; z: number; min: boolean; max: boolean }
@@ -18,6 +19,7 @@ const body = (k: AppKey): ReactNode =>
 // A Windows-11-style desktop drawn over the monitor screen.
 // The outer element is positioned/scaled every frame by the camera rig; React never changes its className.
 export function Desktop() {
+  const { profile } = useProfile()
   const outer = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [wins, setWins] = useState<Win[]>([])
@@ -99,7 +101,7 @@ export function Desktop() {
             onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter' && startList[0]) open(startList[0]); if (e.key === 'Escape') setStart(false) }} /></div>
           <h4>고정됨</h4>
           <div className="grid">{startList.length ? startList.map(k => <button key={k} onClick={() => open(k)}><Icon k={k} size={34} /><span>{APPS[k].t}</span></button>) : <p className="muted">검색 결과가 없어요</p>}</div>
-          <div className="foot"><div className="me"><div className="av">민</div>이민구</div><button title="나가기" aria-label="데스크톱 나가기" onClick={() => { setStart(false); actions.leaveConsole() }}>{Line.power}</button></div>
+          <div className="foot"><div className="me"><div className="av">{profile.nameKo.slice(1, 2) || profile.nameKo}</div>{profile.nameKo}</div><button title="나가기" aria-label="데스크톱 나가기" onClick={() => { setStart(false); actions.leaveConsole() }}>{Line.power}</button></div>
         </div>
 
         <div className="tbar">

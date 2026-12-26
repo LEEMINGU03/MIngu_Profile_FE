@@ -1,12 +1,13 @@
-import { profile } from '../content/profile'
+import { useProfile } from '../content/api'
 import { useApp, useTip } from '../lib/store'
 import { coarse } from '../desktop/desktopApi'
 
 export function Hud() {
+  const { profile } = useProfile()
   const mode = useApp(s => s.mode), hint = useApp(s => s.hint)
   return (<>
     <header className="hud" style={{ opacity: mode === 'console' || mode === 'guestbook' ? 0 : 1 }}>
-      <div className="me"><b>{profile.nameKo}</b><span>Backend Developer · SE 지망</span></div>
+      <div className="me"><b>{profile.nameKo}</b><span>{profile.role}</span></div>
     </header>
     <div className="hint" style={{ opacity: hint ? 1 : 0 }}>{coarse ? '드래그로 둘러보기 · 두 손가락으로 확대 · 모니터나 방명록을 탭' : '드래그로 둘러보기 · 스크롤로 확대 · 모니터나 방명록을 클릭'}</div>
   </>)
