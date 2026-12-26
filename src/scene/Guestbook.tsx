@@ -88,7 +88,7 @@ export function Guestbook() {
   function onMove(e: ThreeEvent<PointerEvent>) {
     if (!usable()) return
     e.stopPropagation(); document.body.style.cursor = 'pointer'
-    tip.set({ text: 'guestbook', sub: '방명록 남기기', x: e.clientX, y: e.clientY })
+    tip.set({ text: 'guestbook', sub: '방명록 (준비 중)', x: e.clientX, y: e.clientY })
   }
   function onOut() { document.body.style.cursor = ''; tip.set({ text: '' }) }
   function onClick(e: ThreeEvent<MouseEvent>) {

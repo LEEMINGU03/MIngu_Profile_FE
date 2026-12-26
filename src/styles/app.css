@@ -41,7 +41,8 @@ a { color: var(--acc) }
 .panel h2 svg { width: 28px; height: 28px; color: var(--soft) }
 .panel h2 span { padding: 0 8px 8px 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.500C20 2 38 4.200 56 2.800S88 2.200 99 3M4 4.800c25-1 52 0 88-1' fill='none' stroke='%237b6a58' stroke-width='1.200' stroke-linecap='round'/%3E%3C/svg%3E") bottom / 100% 6px no-repeat }
 .pclose { position: absolute; top: 14px; right: 12px; width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--soft) }
-.gform { display: grid; gap: 12px }
+.gform { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0 }
+.gform:disabled { opacity: .55 }
 .gform input, .gform textarea { display: block; width: 100%; border: 1px solid var(--edge); border-radius: 9px; color: #3b3129 }
 .gform input { font: inherit; background: #fdfaf3b3; padding: 10px 14px; box-shadow: 0 1px 3px #7b6a5826 }
 .gform textarea { font: 25px/1.2 "Nanum Pen Script", "Noto Sans KR", cursive; padding: 12px 16px; resize: none }
