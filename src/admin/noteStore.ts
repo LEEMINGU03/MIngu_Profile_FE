@@ -10,5 +10,5 @@ export function isDate(s: string) {
 }
 
 // A half-typed date (2026-1) is not sent until it is complete.
-export const noteStore = createEntryStore<Note>('/admin/notes', n => isDate(n.date))
+export const noteStore = createEntryStore<Note>('/admin/notes', { canSave: n => isDate(n.date) })
 export const useNotes = noteStore.use

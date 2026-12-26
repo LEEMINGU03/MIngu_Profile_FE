@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { profile as site, type Note, type Project, type ProjectCard } from '../content/profile'
-import { cardSrc } from '../content/api'
+import type { Note, Project, ProjectCard } from '../content/profile'
+import { cardSrc, useProfile, type ProfileDoc } from '../content/api'
 import { guestbook, hideGuestNotes, removeGuestNotes, BOARD_SLOTS } from '../content/guestbook'
 import { Body } from '../desktop/apps/Study'
-import { About } from '../desktop/apps/About'
+import { AboutSheet } from '../desktop/apps/About'
 import { Intro, Pocket } from '../desktop/apps/Explorer'
-import { admin, statusOf, useAdmin, type Entry, type ProfileDoc, type Status } from './adminStore'
+import { statusOf, type Entry, type Status } from './adminStore'
 import { errorText, type Save } from './entryStore'
 import { isDate, noteStore, useNotes } from './noteStore'
+import { PROFILE, profileStore, useProfileEntry } from './profileStore'
 import { projectStore, useProjects } from './projectStore'
 import { useSession } from './session'
 import { LogoutButton } from './Login'
@@ -25,11 +26,11 @@ function useRoute() {
 }
 
 export function Admin() {
-  const s = useAdmin()
-  const notes = useNotes(), projects = useProjects()
+  const { profile: site } = useProfile()
+  const notes = useNotes(), projects = useProjects(), profile = useProfileEntry()
   const { status } = useSession()
   // also after logging in again: send what could not be saved while the session was gone
-  useEffect(() => { if (status === 'in') for (const x of [noteStore, projectStore]) x.saveAll().then(x.load) }, [status])
+  useEffect(() => { if (status === 'in') for (const x of [noteStore, projectStore, profileStore]) x.saveAll().then(x.load) }, [status])
   const guest = useSyncExternalStore(guestbook.subscribe, guestbook.get).notes
   const [page = '', id] = useRoute()
   const cur = MENU.some(m => m[0] === page) ? page : 'notes'
@@ -40,8 +41,9 @@ export function Admin() {
   const unsaved = [
     ...(notes.items || []).filter(e => left(notes.saves[e.draft.id]) && e !== note).map(e => ({ href: '#/notes/' + e.draft.id, name: e.draft.title })),
     ...(projects.items || []).filter(e => left(projects.saves[e.draft.id]) && e !== project).map(e => ({ href: '#/projects/' + e.draft.id, name: e.draft.name })),
+    ...(left(profile.saves[PROFILE]) && cur !== 'profile' ? [{ href: '#/profile', name: '프로필' }] : []),
   ]
-  const list = cur === 'notes' ? { ...notes, title: '공부 기록', load: noteStore.load } : cur === 'projects' ? { ...projects, title: '프로젝트', load: projectStore.load } : undefined
+  const list = cur === 'notes' ? { ...notes, title: '공부 기록', load: noteStore.load } : cur === 'projects' ? { ...projects, title: '프로젝트', load: projectStore.load } : cur === 'profile' ? { ...profile, title: '프로필', load: profileStore.load } : undefined
   return (
     <div className="ad">
       <aside className="ad-side">
@@ -53,16 +55,13 @@ export function Admin() {
         <LogoutButton />
       </aside>
       <div className="ad-page">
-        {!list && <p className="ad-notice">{cur === 'guestbook'
-          ? '지금은 샘플과 이 브라우저에서 쓴 글만 보여요. 여기서 바꾸면 이 브라우저의 책상에만 반영되고, 다른 방문자에게는 그대로예요.'
-          : '지금은 화면만 있는 상태예요. 저장과 게시는 이 브라우저에만 남고, 공개 화면은 바뀌지 않아요.'}</p>}
+        {cur === 'guestbook' && <p className="ad-notice">지금은 샘플과 이 브라우저에서 쓴 글만 보여요. 여기서 바꾸면 이 브라우저의 책상에만 반영되고, 다른 방문자에게는 그대로예요.</p>}
         {unsaved.length > 0 && <p className="ad-notice err" role="alert">저장하지 못한 내용이 있어요: {unsaved.map(x => <a key={x.href} href={x.href}>{x.name || '제목 없음'}</a>)}</p>}
-        {s.saveFailed && <p className="ad-notice err" role="alert">브라우저 저장 공간에 저장하지 못했어요. 새로고침하면 방금 고친 내용이 사라져요.</p>}
         {note ? <NoteEditor key={id} e={note} save={notes.saves[id]} cats={[...new Set(notes.items!.map(n => n.draft.category || '').filter(Boolean))]} />
           : project ? <ProjectEditor key={id} e={project} save={projects.saves[id]} />
           : list && !list.items ? <main><header className="ad-head"><h1>{list.title}</h1></header>
-            {list.loadError ? <p className="ad-empty ad-none" role="alert">{list.title} 목록을 불러오지 못했어요. {list.loadError} <button className="ad-btn" onClick={list.load}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
-          : cur === 'profile' ? <ProfileEditor e={s.profile} projects={(projects.items || []).flatMap(x => x.live || [])} />
+            {list.loadError ? <p className="ad-empty ad-none" role="alert">{list.title} 내용을 불러오지 못했어요. {list.loadError} <button className="ad-btn" onClick={list.load}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
+          : cur === 'profile' ? <ProfileEditor e={profile.items![0]} save={profile.saves[PROFILE]} projects={(projects.items || []).flatMap(x => x.live || [])} />
           : cur === 'guestbook' ? <Guests />
           : <List key={cur} k={cur as 'notes' | 'projects'} />}
       </div>
@@ -181,17 +180,14 @@ function Confirm({ label, ask, onYes }: { label: string; ask: string; onYes: () 
   return <span className="ad-ask" role="alert">{ask}<button className="ad-btn" autoFocus onClick={() => setOn(false)}>취소</button><button className="ad-btn bad" onClick={() => { setOn(false); onYes() }}>{label}</button></span>
 }
 
-// What the top bar's buttons do. Notes and projects talk to the server, so these can take time and fail.
-type Act = () => void | Promise<void>
+// What the top bar's buttons do.
+type Act = () => Promise<void>
 type Acts = { publish: Act; revert: Act; unpublish?: Act; remove?: Act }
-const localActs = <T,>(e: Entry<T>, set: (e: Entry<T>) => void): Acts => ({
-  publish: () => set({ draft: e.draft, live: e.draft }), revert: () => set({ ...e, draft: e.live! }),
-})
 
 // Top bar + form + preview. Every change is saved as a draft; only 게시 updates `live`.
-// save: what is not on the server yet · onSave: only for data kept on the server
+// save: what is not on the server yet
 function Shell<T>({ e, title, back, acts, save, onSave, missing, form, preview }: {
-  e: Entry<T>; title: string; back?: string; acts: Acts; save?: Save; onSave?: () => Promise<void>; missing?: string; form: ReactNode; preview: ReactNode
+  e: Entry<T>; title: string; back?: string; acts: Acts; save?: Save; onSave: () => Promise<void>; missing?: string; form: ReactNode; preview: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -214,8 +210,8 @@ function Shell<T>({ e, title, back, acts, save, onSave, missing, form, preview }
           <button className="ad-btn pri" disabled={busy || st === 'live' || !!missing} onClick={() => run('게시', acts.publish)}>{st === 'changed' ? '수정 내용 게시' : st === 'live' ? '게시됨' : '게시'}</button>
         </div>
         {error && <p className="ad-hint err" role="alert">{error}</p>}
-        {save?.state === 'failed' && <p className="ad-hint err" role="alert">저장하지 못했어요. {save.message} 쓰던 내용은 이 화면에 남아 있어요. <button className="ad-btn" onClick={() => onSave!().catch(() => {})}>다시 저장</button></p>}
-        <p className="ad-hint">{onSave && save?.state !== 'failed' && <span role="status">{save?.state === 'held' ? '아직 저장하지 않았어요' : save ? '저장하는 중' : '저장됨'} · </span>}{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
+        {save?.state === 'failed' && <p className="ad-hint err" role="alert">저장하지 못했어요. {save.message} 쓰던 내용은 이 화면에 남아 있어요. <button className="ad-btn" onClick={() => onSave().catch(() => {})}>다시 저장</button></p>}
+        <p className="ad-hint">{save?.state !== 'failed' && <span role="status">{save?.state === 'held' ? '아직 저장하지 않았어요' : save ? '저장하는 중' : '저장됨'} · </span>}{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
       </header>
       <div className="ad-tabs ad-view" role="group" aria-label="보기">
         <button aria-pressed={view === 'edit'} onClick={() => setView('edit')}>편집</button><button aria-pressed={view === 'preview'} onClick={() => setView('preview')}>미리보기</button>
@@ -292,6 +288,7 @@ function BodyField({ value, onChange, label: title = '본문', marks = MARKS, hi
 
 /* ---------- editors ---------- */
 function NoteEditor({ e, save, cats }: { e: Entry<Note>; save?: Save; cats: string[] }) {
+  const { profile: site } = useProfile()
   const n = e.draft
   const up = (p: Partial<Note>) => noteStore.edit(n.id, { ...n, ...p })
   // Saved without outer spaces. Keep them on screen, or a save after "정보 " would eat the space while typing "정보 처리".
@@ -346,12 +343,13 @@ function ProjectEditor({ e, save }: { e: Entry<Project>; save?: Save }) {
     preview={<><div className="ad-pocket"><Pocket p={p} /></div><Intro p={{ ...p, name: p.name || '이름 없음' }} /></>} />
 }
 
-function ProfileEditor({ e, projects }: { e: Entry<ProfileDoc>; projects: Project[] }) {
+function ProfileEditor({ e, save, projects }: { e: Entry<ProfileDoc>; save?: Save; projects: Project[] }) {
   const d = e.draft, me = d.profile
-  const up = (p: Partial<ProfileDoc>) => admin.setProfile({ ...e, draft: { ...d, ...p } })
+  const up = (p: Partial<ProfileDoc>) => profileStore.edit(PROFILE, { ...d, ...p })
   const f = (k: 'nameKo' | 'nameEn' | 'role' | 'school' | 'interest' | 'github' | 'email' | 'blogImage', label: string, placeholder?: string) =>
     <Field label={label} value={me[k]} placeholder={placeholder} onChange={v => up({ profile: { ...me, [k]: v } })} />
-  return <Shell e={e} title="프로필" acts={localActs(e, admin.setProfile)} missing={me.nameKo.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
+  return <Shell e={e} title="프로필" save={save} onSave={() => profileStore.save(PROFILE)}
+    acts={{ publish: profileStore.publish, revert: () => profileStore.revert(PROFILE) }} missing={me.nameKo.trim() ? undefined : '이름을 적으면 게시할 수 있어요.'}
     form={<>
       <h2 className="ad-sub">왼쪽 프로필</h2>
       <div className="ad-cols">{f('nameKo', '이름')}{f('nameEn', '영문 이름')}{f('github', 'GitHub 아이디')}{f('email', '이메일', '아직 없어요')}</div>
@@ -364,5 +362,5 @@ function ProfileEditor({ e, projects }: { e: Entry<ProfileDoc>; projects: Projec
       <div className="ad-cols">{f('school', '학교')}{f('interest', '관심 분야')}
         {f('blogImage', '공부 기록 프로필 사진 주소')}</div>
     </>}
-    preview={<div className="ad-about"><About profile={me} text={d.text} projects={projects} /></div>} />
+    preview={<div className="ad-about"><AboutSheet profile={me} text={d.text} projects={projects} /></div>} />
 }

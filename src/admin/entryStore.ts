@@ -17,13 +17,17 @@ export function errorText(e: unknown) {
   return '서버에 문제가 생겼어요.'
 }
 
-export function createEntryStore<T extends { id: string }>(path: string, canSave: (draft: T) => boolean = () => true) {
+type Options<T> = { canSave?: (draft: T) => boolean; idOf?: (draft: T) => string; fetchAll?: () => Promise<Entry<T>[]> }
+
+export function createEntryStore<T>(path: string, {
+  canSave = () => true, idOf = d => (d as { id: string }).id, fetchAll = () => adminApi<Entry<T>[]>('GET', path),
+}: Options<T> = {}) {
   type State = { items: Entry<T>[] | null; loadError: string; saves: Record<string, Save> }
   const EMPTY: State = { items: null, loadError: '', saves: {} }
   const store = createStore<State>(EMPTY)
 
-  const find = (id: string) => store.get().items?.find(e => e.draft.id === id)
-  const replace = (id: string, entry: Entry<T>) => store.set({ items: store.get().items!.map(e => e.draft.id === id ? entry : e) })
+  const find = (id: string) => store.get().items?.find(e => idOf(e.draft) === id)
+  const replace = (id: string, entry: Entry<T>) => store.set({ items: store.get().items!.map(e => idOf(e.draft) === id ? entry : e) })
   function setSave(id: string, save?: Save) {
     const { [id]: _, ...saves } = store.get().saves
     store.set({ saves: save ? { ...saves, [id]: save } : saves })
@@ -79,15 +83,15 @@ export function createEntryStore<T extends { id: string }>(path: string, canSave
     async load() {
       store.set({ loadError: '' })
       try {
-        const items = await adminApi<Entry<T>[]>('GET', path)
+        const items = await fetchAll()
         const { saves } = store.get()
-        store.set({ items: items.map(e => saves[e.draft.id] ? { ...e, draft: find(e.draft.id)!.draft } : e) })
+        store.set({ items: items.map(e => saves[idOf(e.draft)] ? { ...e, draft: find(idOf(e.draft))!.draft } : e) })
       } catch (e) { store.set({ loadError: errorText(e) }) }
     },
     async create() {
       const e = await adminApi<Entry<T>>('POST', path)
       store.set({ items: [e, ...store.get().items!] })
-      return e.draft.id
+      return idOf(e.draft)
     },
     publish: (id: string) => enqueue(id, async () => {
       await send(id)
@@ -104,7 +108,7 @@ export function createEntryStore<T extends { id: string }>(path: string, canSave
     },
     remove: (id: string) => enqueue(id, async () => {
       await adminApi('DELETE', `${path}/${id}`)
-      store.set({ items: store.get().items!.filter(e => e.draft.id !== id) })
+      store.set({ items: store.get().items!.filter(e => idOf(e.draft) !== id) })
       setSave(id)
     }),
     clear() { store.set(EMPTY) },

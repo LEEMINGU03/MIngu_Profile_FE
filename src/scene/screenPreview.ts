@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { DESKTOP_VW } from './registry'
 import { winRect } from '../desktop/desktopApi'
+import { siteProfile } from '../content/api'
 
 // What the console screen shows from far away: a small painting of the desktop.
 export function createScreenTexture(aspect: number) {
@@ -33,7 +34,7 @@ export function createScreenTexture(aspect: number) {
     head('PROFILE', x + 24, top + 46)
     g.fillStyle = '#fff'; g.fillRect(x + 24, top + 62, 192, 192)
     if (avatar.complete && avatar.naturalWidth) { g.imageSmoothingEnabled = false; g.drawImage(avatar, x + 24, top + 62, 192, 192); g.imageSmoothingEnabled = true }
-    g.fillStyle = '#222'; g.font = '600 17px "Nanum Gothic","Noto Sans KR",sans-serif'; g.fillText('이민구 / Lee Mingu', x + 24, top + 290)
+    g.fillStyle = '#222'; g.font = '600 17px "Nanum Gothic","Noto Sans KR",sans-serif'; const { nameKo, nameEn } = siteProfile.get().profile; g.fillText(nameKo + (nameEn && ` / ${nameEn}`), x + 24, top + 290, side - 48)
     g.fillStyle = '#c9c7c1'; [[150, 312], [120, 328], [170, 356], [150, 372], [110, 388]].forEach(([bw, by]) => g.fillRect(x + 24, top + by, bw, 6))
     // two columns of sections: [heading, row count]
     const colW = (w - side - 56 - 30) / 2
@@ -57,6 +58,7 @@ export function createScreenTexture(aspect: number) {
     tex.needsUpdate = true
   }
   const avatar = new Image(); avatar.onload = draw; avatar.src = import.meta.env.BASE_URL + 'avatar.png'
+  siteProfile.subscribe(draw) // the name arrives later
   draw()
   return { tex, draw, TW, TH }
 }
