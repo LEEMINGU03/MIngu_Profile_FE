@@ -23,14 +23,14 @@ npm run preview    # 빌드 결과 확인
 
 ## 내용 고치기
 
-**`src/content/profile.ts` 한 파일만 고치면 돼요.** 데스크톱 앱, mingu-ai가 아는 정보가 전부 이 파일을 읽어요.
+**관리자 화면(`/admin.html`)에서 고치고 게시해요.** API 주소는 `VITE_API_URL`에 넣어요.
 
-- `profile.email`: 비어 있으면 "이메일 주소를 넣어 주세요"가 표시돼요.
+`src/content/profile.ts`는 API가 멈췄을 때 대신 보여 주는 프로필이에요. 프로젝트와 공부 기록은 불러올 수 없다고 안내해요. 부팅 화면과 mingu-ai는 아직 항상 이 파일을 읽어요.
+
 - `skills`: 기술 이름과 로고. 로고 파일은 `public/skills/` (Devicon, MIT)
-- `notes`(공부 기록): 지금은 **샘플**이에요. 실제 내용으로 바꿔 주세요.
 - 아바타: `public/avatar.png`
 - 3D 모델: `public/models/desk.glb` (CC0 책상·모니터·키보드·마우스를 `tools/build_desk.mjs`로 합치고 압축한 버전. 출처는 아래 크레딧)
-- 방명록: 지금은 **샘플**이라 글이 방문자 본인 브라우저에만 저장돼요 (`src/content/guestbook.ts`). 모델은 `public/models/guestbook.glb` (Poly Haven CC0, `tools/build_guestbook.mjs`)
+- 방명록: 준비 중이라 샘플만 보이고 글은 쓸 수 없어요 (`src/content/guestbook.ts`). 모델은 `public/models/guestbook.glb` (Poly Haven CC0, `tools/build_guestbook.mjs`)
 - 책상 오른쪽 장식: `public/models/figures.glb` (우주인: Sketchfab CC0, 야구공·배트: Poly Haven CC0, `tools/build_figures.mjs`)
 
 ## 폴더 구조
@@ -39,7 +39,8 @@ npm run preview    # 빌드 결과 확인
 api/ask.ts                 mingu-ai 서버 함수 (Claude API 호출, 요청 제한, 키 보호)
 public/                    3D 모델, 아바타
 src/
-  content/profile.ts       ← 사이트 내용
+  content/profile.ts       API가 멈췄을 때 보여 줄 프로필
+  admin/                   관리자 화면 (admin.html)
   scene/                   3D 장면 (Scene, Desk, Sky, CameraRig, 화면 미리보기)
   boot/BootScreen.tsx      BIOS 스타일 부팅 화면 (실제 기기 정보와 로딩 시간 표시)
   desktop/                 화면 속 데스크톱 (창, 작업 표시줄, 시작 메뉴, 앱들)
@@ -52,6 +53,7 @@ src/
 
 1. 이 폴더를 GitHub 레포로 올리고, [Vercel](https://vercel.com)에서 그 레포를 Import 하세요. (Framework: Vite, 설정은 기본값 그대로)
 2. **Settings → Environment Variables**에 `ANTHROPIC_API_KEY`를 추가하세요. 키는 [Anthropic Console](https://console.anthropic.com)에서 만들어요.
+   - `VITE_API_URL`에 백엔드 주소를 넣으세요. `VITE_`로 시작하는 값은 브라우저에 공개돼요.
    - 선택: `ANTHROPIC_MODEL`로 모델을 바꿀 수 있어요. 기본값은 `api/ask.ts`에 적혀 있어요. 배포 전에 [Anthropic 모델 문서](https://docs.claude.com)에서 현재 쓸 수 있는 모델 이름과 요금을 확인하세요.
 3. **Anthropic Console에서 월 사용 한도(spend limit)를 꼭 설정하세요.** 공개 사이트라 요청이 몰릴 수 있어요.
 

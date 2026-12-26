@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { projects as staticProjects } from '../../content/profile'
 import { cardSrc, loadProjects, useProfile, type ProfileDoc } from '../../content/api'
 import { inline } from './Study'
 
@@ -31,8 +30,8 @@ function Column({ text, projects }: { text: string; projects: Row[] }) {
 
 export function About() {
   const doc = useProfile()
-  const [projects, setProjects] = useState(staticProjects)
-  useEffect(() => { let alive = true; loadProjects().then(l => { if (alive) setProjects(l) }); return () => { alive = false } }, [])
+  const [projects, setProjects] = useState<{ status: string; name: string }[]>([])
+  useEffect(() => { let alive = true; loadProjects().then(l => { if (alive) setProjects(l) }, () => { if (alive) setProjects([{ status: '', name: '지금은 불러올 수 없어요' }]) }); return () => { alive = false } }, [])
   return <AboutSheet {...doc} projects={projects} />
 }
 
@@ -47,7 +46,7 @@ export function AboutSheet({ profile, text, projects }: ProfileDoc & { projects:
         <p className="sub">{profile.role}</p>
         <p>{profile.intro.join(' ')}</p>
         {profile.github && <p>GitHub. <a href={`https://github.com/${profile.github}`} target="_blank" rel="noreferrer">{profile.github}</a></p>}
-        <p>Email. {profile.email || <span className="muted">이메일 주소를 넣어 주세요</span>}</p>
+        {profile.email && <p>Email. {profile.email}</p>}
       </aside>
       <div className="ab-main">
         {text.split(/^\s*---\s*$/m).map((t, i) => <Column key={i} text={t} projects={projects.map(p => [p.status, p.name])} />)}

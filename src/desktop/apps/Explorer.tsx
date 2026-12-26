@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { projects as staticProjects, type Project } from '../../content/profile'
+import type { Project } from '../../content/profile'
 import { loadProjects, cardSrc, useProfile } from '../../content/api'
 import { Icon, Line } from '../icons'
 import { desktopApi, coarse } from '../desktopApi'
@@ -46,11 +46,12 @@ export function Intro({ p }: { p: Project }) {
 
 // File-explorer style project browser: pockets → double-click (tap on touch) opens a project.
 export function Explorer() {
-  const [projects, setProjects] = useState(staticProjects)
+  const [projects, setProjects] = useState<Project[] | null>(null) // null: not loaded
+  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
-  useEffect(() => { let alive = true; loadProjects().then(l => { if (alive) setProjects(l) }); return () => { alive = false } }, [])
-  const p = projects.find(x => x.id === open)
+  useEffect(() => { let alive = true; loadProjects().then(l => { if (alive) setProjects(l) }, () => { if (alive) setFailed(true) }); return () => { alive = false } }, [])
+  const p = projects?.find(x => x.id === open)
   return (
     <div className="ex">
       <div className="ex-bar">
@@ -65,7 +66,7 @@ export function Explorer() {
           <button onClick={() => desktopApi.open('study')}><Icon k="study" size={18} />Study Notes</button>
         </nav>
         <div className="ex-view">
-          {!p ? (
+          {!projects ? <p className="muted">{failed ? '지금은 프로젝트를 불러올 수 없어요. 잠시 뒤에 다시 열어 주세요.' : '불러오는 중이에요'}</p> : !p ? (
             <div className="fgrid">{projects.map(x => (
               <button key={x.id} className={'fitem pkitem' + (sel === x.id ? ' sel' : '')}
                 onClick={e => { setSel(x.id); if (coarse || e.detail === 0) setOpen(x.id) }} onDoubleClick={() => setOpen(x.id)}>
@@ -76,7 +77,7 @@ export function Explorer() {
           )}
         </div>
       </div>
-      <div className="ex-status">{p ? p.name : sel ? '1개 항목 선택' : `${projects.length}개 항목`}</div>
+      <div className="ex-status">{p ? p.name : sel ? '1개 항목 선택' : projects ? `${projects.length}개 항목` : ''}</div>
     </div>
   )
 }

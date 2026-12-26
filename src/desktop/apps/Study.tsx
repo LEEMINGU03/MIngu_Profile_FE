@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { notes as staticNotes, noteCategories as staticCats, type Note, type NoteCategory } from '../../content/profile'
+import type { Note, NoteCategory } from '../../content/profile'
 import { loadNotes, loadNoteCategories, cardSrc, useProfile } from '../../content/api'
 import { Line } from '../icons'
 
@@ -96,15 +96,16 @@ function Calendar({ month, setMonth, days, sel, pick }: { month: string; setMont
 
 export function Study() {
   const { profile } = useProfile()
-  const [list, setList] = useState(staticNotes)
-  const [cats, setCats] = useState(staticCats)
+  const [list, setList] = useState<Note[]>([])
+  const [cats, setCats] = useState<NoteCategory[]>([])
+  const [state, setState] = useState<'loading' | 'failed' | 'ready'>('loading')
   const [filter, setFilter] = useState<Filter>({ k: 'all' })
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [month, setMonth] = useState(() => newestMonth(list))
   useEffect(() => {
     let alive = true
-    Promise.all([loadNotes(), loadNoteCategories()]).then(([n, c]) => { if (alive) { setList(n); setCats(c); setMonth(newestMonth(n)) } })
+    Promise.all([loadNotes(), loadNoteCategories()]).then(([n, c]) => { if (alive) { setList(n); setCats(c); setMonth(newestMonth(n)); setState('ready') } }, () => { if (alive) setState('failed') })
     return () => { alive = false }
   }, [])
 
@@ -175,9 +176,8 @@ export function Study() {
                   <div className="bl-ex">{excerpt(n.body)}</div>
                   <small>{dot(n.date)}</small>
                 </button>))}
-              {!shown.length && <p className="muted">{s ? '검색 결과가 없어요' : '기록이 없어요'}</p>}
+              {!shown.length && <p className="muted">{state === 'loading' ? '불러오는 중이에요' : state === 'failed' ? '지금은 기록을 불러올 수 없어요. 잠시 뒤에 다시 열어 주세요.' : s ? '검색 결과가 없어요' : '기록이 없어요'}</p>}
             </div>
-            {list === staticNotes && <p className="muted bl-note">샘플 기록이에요. 실제 공부한 내용으로 채워 주세요.</p>}
           </>)}
         </main>
       </div>

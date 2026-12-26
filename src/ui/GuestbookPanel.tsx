@@ -28,7 +28,7 @@ export function GuestbookPanel() {
     <aside className={'panel' + (on ? ' on' : '')} aria-hidden={!on}>
       <button className="pclose" aria-label="닫기" onClick={actions.closeGuestbook}><Ink d={CROSS} /></button>
       <h2><Ink d={PENCIL} /><span>방명록</span></h2>
-      <form className="gform" onSubmit={submit}>
+      <form onSubmit={submit}><fieldset className="gform" disabled>
         <input value={name} maxLength={NAME_MAX} placeholder="이름 (비우면 익명)" aria-label="이름" onChange={e => setName(e.target.value)} />
         <div className="gnote"><textarea value={text} maxLength={TEXT_MAX} rows={4} placeholder={'한마디 남겨 주세요 \u263a\ufe0e'} aria-label="내용" style={{ backgroundColor: color }} onChange={e => setText(e.target.value)} /></div>
         <div className="grow">
@@ -36,8 +36,8 @@ export function GuestbookPanel() {
           <span className="gcount">{text.length}/{TEXT_MAX}</span>
           <button className="gsend" disabled={!text.trim()}>붙이기<Ink d={SPARKS} /></button>
         </div>
-      </form>
-      <p className="gfoot"><Ink d={INFO} /><span>샘플이에요. 지금 쓴 글은 이 브라우저에만 저장돼요.</span><Ink d={SPRIG} /></p>
+      </fieldset></form>
+      <p className="gfoot"><Ink d={INFO} /><span>방명록은 준비 중이에요. 곧 글을 남길 수 있어요.</span><Ink d={SPRIG} /></p>
     </aside>
   )
 }
