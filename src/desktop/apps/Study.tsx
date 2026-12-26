@@ -10,6 +10,7 @@ const catOf = (n: Note) => n.category?.trim() || NONE
 const dot = (d: string) => d.replace(/-/g, '.') // '2026-12-13' → '2026.12.13'
 const when = (n: Note) => n.period || dot(n.date)
 const pad = (x: number) => String(x).padStart(2, '0')
+const newestMonth = (list: Note[]) => ([...list].sort((a, b) => b.date.localeCompare(a.date))[0]?.date || new Date().toISOString()).slice(0, 7)
 
 // Category order: `cats` first (if given), then the rest A→Z, '미분류' last.
 function categoryList(list: Note[], cats: NoteCategory[]) {
@@ -99,11 +100,10 @@ export function Study() {
   const [filter, setFilter] = useState<Filter>({ k: 'all' })
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
-  const newest = [...list].sort((a, b) => b.date.localeCompare(a.date))[0]
-  const [month, setMonth] = useState((newest?.date || new Date().toISOString()).slice(0, 7))
+  const [month, setMonth] = useState(() => newestMonth(list))
   useEffect(() => {
     let alive = true
-    Promise.all([loadNotes(), loadNoteCategories()]).then(([n, c]) => { if (alive) { setList(n); setCats(c) } })
+    Promise.all([loadNotes(), loadNoteCategories()]).then(([n, c]) => { if (alive) { setList(n); setCats(c); setMonth(newestMonth(n)) } })
     return () => { alive = false }
   }, [])
 

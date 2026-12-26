@@ -6,7 +6,8 @@ import { adminApi, ApiError } from './session'
 // A list of drafts kept on the server at `path` (e.g. /admin/projects).
 // Typing changes `draft` here at once and is sent after a 1 second pause.
 // saves: only items with something the server does not have yet.
-export type Save = { state: 'waiting' | 'saving' } | { state: 'failed'; message: string }
+// held: not sent because `canSave` said the draft is still being typed.
+export type Save = { state: 'waiting' | 'saving' | 'held' } | { state: 'failed'; message: string }
 
 export function errorText(e: unknown) {
   if (!(e instanceof ApiError)) return '서버에 연결하지 못했어요.'
@@ -16,7 +17,7 @@ export function errorText(e: unknown) {
   return '서버에 문제가 생겼어요.'
 }
 
-export function createEntryStore<T extends { id: string }>(path: string) {
+export function createEntryStore<T extends { id: string }>(path: string, canSave: (draft: T) => boolean = () => true) {
   type State = { items: Entry<T>[] | null; loadError: string; saves: Record<string, Save> }
   const EMPTY: State = { items: null, loadError: '', saves: {} }
   const store = createStore<State>(EMPTY)
@@ -49,7 +50,7 @@ export function createEntryStore<T extends { id: string }>(path: string) {
   async function send(id: string) {
     clearTimeout(timers.get(id))
     const e = find(id)
-    if (!e || !store.get().saves[id]) return
+    if (!e || !store.get().saves[id] || !canSave(e.draft)) return
     setSave(id, { state: 'saving' })
     try {
       if (accept(id, e.draft, await adminApi<Entry<T>>('PUT', `${path}/${id}`, e.draft))) setSave(id)
@@ -61,8 +62,9 @@ export function createEntryStore<T extends { id: string }>(path: string) {
 
   function edit(id: string, draft: T) {
     replace(id, { ...find(id)!, draft })
-    setSave(id, { state: 'waiting' })
     clearTimeout(timers.get(id))
+    if (!canSave(draft)) return setSave(id, { state: 'held' })
+    setSave(id, { state: 'waiting' })
     timers.set(id, window.setTimeout(() => save(id).catch(() => {}), 1000)) // a failure is shown from `saves`
   }
   const save = (id: string) => enqueue(id, () => send(id))

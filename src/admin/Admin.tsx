@@ -7,6 +7,7 @@ import { About } from '../desktop/apps/About'
 import { Intro, Pocket } from '../desktop/apps/Explorer'
 import { admin, statusOf, useAdmin, type Entry, type ProfileDoc, type Status } from './adminStore'
 import { errorText, type Save } from './entryStore'
+import { isDate, noteStore, useNotes } from './noteStore'
 import { projectStore, useProjects } from './projectStore'
 import { useSession } from './session'
 import { LogoutButton } from './Login'
@@ -25,17 +26,22 @@ function useRoute() {
 
 export function Admin() {
   const s = useAdmin()
-  const { items: projects, loadError, saves } = useProjects()
+  const notes = useNotes(), projects = useProjects()
   const { status } = useSession()
   // also after logging in again: send what could not be saved while the session was gone
-  useEffect(() => { if (status === 'in') projectStore.saveAll().then(projectStore.load) }, [status])
+  useEffect(() => { if (status === 'in') for (const x of [noteStore, projectStore]) x.saveAll().then(x.load) }, [status])
   const guest = useSyncExternalStore(guestbook.subscribe, guestbook.get).notes
   const [page = '', id] = useRoute()
   const cur = MENU.some(m => m[0] === page) ? page : 'notes'
-  const note = cur === 'notes' ? s.notes.find(e => e.draft.id === id) : undefined
-  const project = cur === 'projects' ? projects?.find(e => e.draft.id === id) : undefined
-  const counts = { notes: s.notes.length, projects: projects?.length, guestbook: guest.length }
-  const unsaved = (projects || []).filter(e => saves[e.draft.id]?.state === 'failed' && e !== project)
+  const note = cur === 'notes' ? notes.items?.find(e => e.draft.id === id) : undefined
+  const project = cur === 'projects' ? projects.items?.find(e => e.draft.id === id) : undefined
+  const counts = { notes: notes.items?.length, projects: projects.items?.length, guestbook: guest.length }
+  const left = (save?: Save) => save?.state === 'failed' || save?.state === 'held'
+  const unsaved = [
+    ...(notes.items || []).filter(e => left(notes.saves[e.draft.id]) && e !== note).map(e => ({ href: '#/notes/' + e.draft.id, name: e.draft.title })),
+    ...(projects.items || []).filter(e => left(projects.saves[e.draft.id]) && e !== project).map(e => ({ href: '#/projects/' + e.draft.id, name: e.draft.name })),
+  ]
+  const list = cur === 'notes' ? { ...notes, title: '공부 기록', load: noteStore.load } : cur === 'projects' ? { ...projects, title: '프로젝트', load: projectStore.load } : undefined
   return (
     <div className="ad">
       <aside className="ad-side">
@@ -47,16 +53,16 @@ export function Admin() {
         <LogoutButton />
       </aside>
       <div className="ad-page">
-        {cur !== 'projects' && <p className="ad-notice">{cur === 'guestbook'
+        {!list && <p className="ad-notice">{cur === 'guestbook'
           ? '지금은 샘플과 이 브라우저에서 쓴 글만 보여요. 여기서 바꾸면 이 브라우저의 책상에만 반영되고, 다른 방문자에게는 그대로예요.'
           : '지금은 화면만 있는 상태예요. 저장과 게시는 이 브라우저에만 남고, 공개 화면은 바뀌지 않아요.'}</p>}
-        {unsaved.length > 0 && <p className="ad-notice err" role="alert">저장하지 못한 프로젝트가 있어요: {unsaved.map(e => <a key={e.draft.id} href={'#/projects/' + e.draft.id}>{e.draft.name || '제목 없음'}</a>)}</p>}
+        {unsaved.length > 0 && <p className="ad-notice err" role="alert">저장하지 못한 내용이 있어요: {unsaved.map(x => <a key={x.href} href={x.href}>{x.name || '제목 없음'}</a>)}</p>}
         {s.saveFailed && <p className="ad-notice err" role="alert">브라우저 저장 공간에 저장하지 못했어요. 새로고침하면 방금 고친 내용이 사라져요.</p>}
-        {note ? <NoteEditor key={id} e={note} cats={[...new Set(s.notes.map(n => n.draft.category || '').filter(Boolean))]} />
-          : project ? <ProjectEditor key={id} e={project} save={saves[id]} />
-          : cur === 'projects' && !projects ? <main><header className="ad-head"><h1>프로젝트</h1></header>
-            {loadError ? <p className="ad-empty ad-none" role="alert">프로젝트를 불러오지 못했어요. {loadError} <button className="ad-btn" onClick={projectStore.load}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
-          : cur === 'profile' ? <ProfileEditor e={s.profile} projects={(projects || []).flatMap(x => x.live || [])} />
+        {note ? <NoteEditor key={id} e={note} save={notes.saves[id]} cats={[...new Set(notes.items!.map(n => n.draft.category || '').filter(Boolean))]} />
+          : project ? <ProjectEditor key={id} e={project} save={projects.saves[id]} />
+          : list && !list.items ? <main><header className="ad-head"><h1>{list.title}</h1></header>
+            {list.loadError ? <p className="ad-empty ad-none" role="alert">{list.title} 목록을 불러오지 못했어요. {list.loadError} <button className="ad-btn" onClick={list.load}>다시 시도</button></p> : <p className="ad-empty ad-none">불러오는 중이에요.</p>}</main>
+          : cur === 'profile' ? <ProfileEditor e={s.profile} projects={(projects.items || []).flatMap(x => x.live || [])} />
           : cur === 'guestbook' ? <Guests />
           : <List key={cur} k={cur as 'notes' | 'projects'} />}
       </div>
@@ -68,26 +74,20 @@ const Badge = ({ s }: { s: Status }) => <span className={'ad-badge ' + s}>{STATU
 
 /* ---------- list ---------- */
 function List({ k }: { k: 'notes' | 'projects' }) {
-  const s = useAdmin()
-  const projects = useProjects().items || []
+  const notes = useNotes().items || [], projects = useProjects().items || []
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [q, setQ] = useState('')
   const [st, setSt] = useState<Status | 'all'>('all')
   const isNotes = k === 'notes'
   const all = isNotes
-    ? [...s.notes].sort((a, b) => b.draft.date.localeCompare(a.draft.date)).map(e => ({ id: e.draft.id, name: e.draft.title, a: e.draft.category || '미분류', b: e.draft.date.replace(/-/g, '.'), s: statusOf(e) }))
+    ? [...notes].sort((a, b) => b.draft.date.localeCompare(a.draft.date)).map(e => ({ id: e.draft.id, name: e.draft.title, a: e.draft.category || '미분류', b: e.draft.date.replace(/-/g, '.'), s: statusOf(e) }))
     : projects.map(e => ({ id: e.draft.id, name: e.draft.name, a: e.draft.status, b: '', s: statusOf(e) }))
   const word = q.trim().toLowerCase()
   const shown = all.filter(x => (st === 'all' || x.s === st) && (!word || (x.name + ' ' + x.a).toLowerCase().includes(word)))
-  const createNote = () => {
-    const id = Date.now().toString(36), d = new Date(), p = (n: number) => String(n).padStart(2, '0')
-    admin.add({ id, title: '', date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, category: '', body: '' })
-    go('notes/' + id)
-  }
-  const createProject = async () => {
+  const create = async () => {
     setBusy(true); setError('')
-    try { go('projects/' + await projectStore.create()) } catch (e) { setError('새 프로젝트를 만들지 못했어요. ' + errorText(e)) }
+    try { go(`${k}/${await (isNotes ? noteStore : projectStore).create()}`) } catch (e) { setError((isNotes ? '새 글을' : '새 프로젝트를') + ' 만들지 못했어요. ' + errorText(e)) }
     setBusy(false)
   }
   const move = async (i: number, d: number) => {
@@ -96,7 +96,7 @@ function List({ k }: { k: 'notes' | 'projects' }) {
   }
   return (
     <main>
-      <header className="ad-head"><h1>{isNotes ? '공부 기록' : '프로젝트'}</h1><button className="ad-btn pri" disabled={busy} onClick={isNotes ? createNote : createProject}>{isNotes ? '새 글 쓰기' : '새 프로젝트'}</button></header>
+      <header className="ad-head"><h1>{isNotes ? '공부 기록' : '프로젝트'}</h1><button className="ad-btn pri" disabled={busy} onClick={create}>{isNotes ? '새 글 쓰기' : '새 프로젝트'}</button></header>
       {error && <p className="ad-notice err" role="alert">{error}</p>}
       <div className="ad-tools">
         <div className="ad-tabs" role="group" aria-label="상태로 거르기">
@@ -181,7 +181,7 @@ function Confirm({ label, ask, onYes }: { label: string; ask: string; onYes: () 
   return <span className="ad-ask" role="alert">{ask}<button className="ad-btn" autoFocus onClick={() => setOn(false)}>취소</button><button className="ad-btn bad" onClick={() => { setOn(false); onYes() }}>{label}</button></span>
 }
 
-// What the top bar's buttons do. Projects talk to the server, so these can take time and fail.
+// What the top bar's buttons do. Notes and projects talk to the server, so these can take time and fail.
 type Act = () => void | Promise<void>
 type Acts = { publish: Act; revert: Act; unpublish?: Act; remove?: Act }
 const localActs = <T,>(e: Entry<T>, set: (e: Entry<T>) => void): Acts => ({
@@ -215,7 +215,7 @@ function Shell<T>({ e, title, back, acts, save, onSave, missing, form, preview }
         </div>
         {error && <p className="ad-hint err" role="alert">{error}</p>}
         {save?.state === 'failed' && <p className="ad-hint err" role="alert">저장하지 못했어요. {save.message} 쓰던 내용은 이 화면에 남아 있어요. <button className="ad-btn" onClick={() => onSave!().catch(() => {})}>다시 저장</button></p>}
-        <p className="ad-hint">{onSave && save?.state !== 'failed' && <span role="status">{save ? '저장하는 중' : '저장됨'} · </span>}{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
+        <p className="ad-hint">{onSave && save?.state !== 'failed' && <span role="status">{save?.state === 'held' ? '아직 저장하지 않았어요' : save ? '저장하는 중' : '저장됨'} · </span>}{missing || (st === 'live' ? '게시된 내용과 같아요.' : '고친 내용은 자동으로 임시저장돼요.')}</p>
       </header>
       <div className="ad-tabs ad-view" role="group" aria-label="보기">
         <button aria-pressed={view === 'edit'} onClick={() => setView('edit')}>편집</button><button aria-pressed={view === 'preview'} onClick={() => setView('preview')}>미리보기</button>
@@ -291,16 +291,21 @@ function BodyField({ value, onChange, label: title = '본문', marks = MARKS, hi
 }
 
 /* ---------- editors ---------- */
-function NoteEditor({ e, cats }: { e: Entry<Note>; cats: string[] }) {
+function NoteEditor({ e, save, cats }: { e: Entry<Note>; save?: Save; cats: string[] }) {
   const n = e.draft
-  const set = (x: Entry<Note>) => admin.update(n.id, x)
-  const up = (p: Partial<Note>) => set({ ...e, draft: { ...n, ...p } })
-  return <Shell e={e} title={n.title || '새 글'} back="notes" missing={!n.title.trim() ? '제목을 적으면 게시할 수 있어요.' : !n.date ? '날짜를 적으면 게시할 수 있어요.' : undefined}
-    acts={{ ...localActs(e, set), unpublish: () => set({ ...e, live: null }), remove: () => { admin.remove(n.id); go('notes') } }}
+  const up = (p: Partial<Note>) => noteStore.edit(n.id, { ...n, ...p })
+  // Saved without outer spaces. Keep them on screen, or a save after "정보 " would eat the space while typing "정보 처리".
+  const [typed, setTyped] = useState('')
+  const category = n.category || ''
+  return <Shell e={e} title={n.title || '새 글'} back="notes" save={save} onSave={() => noteStore.save(n.id)} missing={!isDate(n.date) ? '날짜를 2026-12 또는 2026-12-24처럼 적으면 저장돼요.' : !n.title.trim() ? '제목을 적으면 게시할 수 있어요.' : !n.date ? '날짜를 적으면 게시할 수 있어요.' : undefined}
+    acts={{
+      publish: () => noteStore.publish(n.id), revert: () => noteStore.revert(n.id), unpublish: () => noteStore.unpublish(n.id),
+      remove: async () => { await noteStore.remove(n.id); go('notes') },
+    }}
     form={<>
       <Field big label="제목" value={n.title} onChange={title => up({ title })} placeholder="제목을 적어 주세요" />
       <div className="ad-cols">
-        <Field label="카테고리" list="ad-cats" value={n.category || ''} onChange={category => up({ category })} placeholder="비우면 미분류" />
+        <Field label="카테고리" list="ad-cats" value={typed.trim() === category ? typed : category} onChange={v => { setTyped(v); up({ category: v.trim() || undefined }) }} placeholder="비우면 미분류" />
         <datalist id="ad-cats">{cats.map(c => <option key={c} value={c} />)}</datalist>
         <Field label="날짜" value={n.date} onChange={date => up({ date })} placeholder="2026-12-24" hint="연-월-일로 쓰면 달력에 표시돼요" />
         <Field label="표시할 기간 (선택)" value={n.period || ''} onChange={v => up({ period: v || undefined })} placeholder="2026 2학기" hint="적으면 글 안에서 날짜 대신 보여요" />
