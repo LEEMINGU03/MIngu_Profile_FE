@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { noteStore } from './noteStore'
 import { projectStore } from './projectStore'
 import { ApiError, checkSession, login, logout, retryCheck, useSession } from './session'
 
@@ -59,9 +60,9 @@ export function LogoutButton() {
   const [failed, setFailed] = useState(false)
   const leave = async () => {
     setFailed(false)
-    await projectStore.saveAll()
-    if (projectStore.hasUnsaved() && !confirm('저장하지 못한 프로젝트가 있어요. 로그아웃하면 그 내용은 사라져요. 로그아웃할까요?')) return
-    try { await logout(); projectStore.clear() } catch { setFailed(true) }
+    await Promise.all([noteStore.saveAll(), projectStore.saveAll()])
+    if ((noteStore.hasUnsaved() || projectStore.hasUnsaved()) && !confirm('저장하지 못한 내용이 있어요. 로그아웃하면 그 내용은 사라져요. 로그아웃할까요?')) return
+    try { await logout(); noteStore.clear(); projectStore.clear() } catch { setFailed(true) }
   }
   return <button className="ad-btn" onClick={leave}>{failed ? '로그아웃 실패, 다시 시도' : '로그아웃'}</button>
 }
